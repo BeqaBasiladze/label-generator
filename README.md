@@ -7,8 +7,8 @@ I built it to solve a real problem in my daily work in logistics: parcel labels 
 ## Features
 
 - Load parcel data from an Excel file (`.xlsx`)
-- Generate a Word document (`.docx`) with labels: 16 labels per A4 page (2 columns × 8 rows)
-- Each label shows the sender, receiver, weight and order/tracking number
+- Generate a Word document (`.docx`) laid out for **TANEX A4 label sheets 3 × 7** (21 labels of 70 × 42.4 mm per sheet)
+- Each label shows the sender, receiver and weight, plus a **Code 128 barcode** of the tracking number with the number printed under it
 - Print the generated document straight from the app
 
 ## Excel file format
@@ -25,6 +25,7 @@ The first sheet of the workbook is used. The first row is a header and is skippe
 - WPF (Windows Presentation Foundation) with [Material Design in XAML](https://github.com/MaterialDesignInXAML/MaterialDesignInXamlToolkit) theme
 - [ClosedXML](https://github.com/ClosedXML/ClosedXML) — reading Excel files
 - [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) — creating Word documents
+- [ZXing.Net](https://github.com/micjahn/ZXing.Net) — Code 128 barcodes
 
 ## Getting started
 
@@ -32,7 +33,7 @@ The first sheet of the workbook is used. The first row is a header and is skippe
 
 - Windows 10 or 11
 - Visual Studio 2022 (or newer) with the ".NET desktop development" workload
-- Microsoft Word (or another program that can print `.docx` files) — only for printing
+- Microsoft Word — for printing
 
 ### Run
 
@@ -49,7 +50,7 @@ cd label-generator
 
 1. Click **Excel** and choose the file with parcel data.
 2. Click **Generate** and choose where to save the Word document.
-3. Click **Print** to send the document to the default printer.
+3. Put a TANEX 3 × 7 label sheet into the printer and click **Print**: the document goes to the default printer. In the printer settings, use A4 paper and 100% scale (no "fit to page").
 
 ## Project structure
 
@@ -58,7 +59,8 @@ label-generator/
 ├── TrackingDocGenerator/
 │   ├── Models/TrackingInfo.cs        # Parcel data model
 │   ├── Services/ExcelReader.cs       # Reads parcels from Excel
-│   ├── Services/WordGenerator.cs     # Builds the .docx with labels
+│   ├── Services/WordGenerator.cs     # Builds the .docx for TANEX 3 × 7 sheets
+│   ├── Services/BarcodeGenerator.cs  # Draws Code 128 barcodes
 │   ├── Services/PrinterService.cs    # Sends the document to the printer
 │   └── MainWindow.xaml(.cs)          # User interface
 └── TrackingDocGenerator.sln          # Visual Studio solution

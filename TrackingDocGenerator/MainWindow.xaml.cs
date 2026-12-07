@@ -68,7 +68,8 @@ namespace TrackingDocGenerator
                 {
                     _wordGenerator.GenerateLabel(saveDialog.FileName, data);
                     _lastGeneratedPath = saveDialog.FileName;
-                    txtStatus.Text += $"\nGenerated {data.Count} label(s): {saveDialog.FileName}";
+                    int sheets = (data.Count + WordGenerator.LabelsPerPage - 1) / WordGenerator.LabelsPerPage;
+                    txtStatus.Text += $"\nGenerated {data.Count} label(s) on {sheets} TANEX sheet(s): {saveDialog.FileName}";
                     MessageBox.Show("Document generated successfully!", "Success",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }

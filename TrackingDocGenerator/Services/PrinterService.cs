@@ -1,42 +1,56 @@
 ﻿using System;
-using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace TrackingDocGenerator.Services
 {
     public class PrinterService
     {
+        private const int WdAlertsNone = 0;
+        private const int WdDoNotSaveChanges = 0;
+
         /// <summary>
-        /// Sends a .docx file to the default printer through the program
-        /// associated with .docx files (usually Microsoft Word).
+        /// Prints a .docx file on the default printer with Microsoft Word.
+        /// Word runs hidden with its dialogs turned off: label sheets have no page margins,
+        /// and the "margins outside the printable area" question would otherwise block printing.
         /// </summary>
         public void Print(string docxPath)
         {
             if (string.IsNullOrEmpty(docxPath) || !File.Exists(docxPath))
                 throw new FileNotFoundException("The document to print was not found.", docxPath);
 
-            var info = new ProcessStartInfo
-            {
-                Verb = "Print",
-                FileName = docxPath,
-                UseShellExecute = true,
-                CreateNoWindow = true,
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
+            Type wordType = Type.GetTypeFromProgID("Word.Application");
+            if (wordType == null)
+                throw new InvalidOperationException("Microsoft Word is required for printing, but it is not installed.");
 
+            dynamic word = null;
             try
             {
-                using (var process = new Process { StartInfo = info })
+                word = Activator.CreateInstance(wordType);
+                word.Visible = false;
+                word.DisplayAlerts = WdAlertsNone;
+
+                dynamic document = word.Documents.Open(Path.GetFullPath(docxPath), false, true); // ConfirmConversions, ReadOnly
+                try
                 {
-                    // Start() returns false when an already running Word instance handles the request.
-                    if (process.Start())
-                        process.WaitForExit(10000);
+                    document.PrintOut(false); // Background = false: wait until the job is sent to the printer
+                }
+                finally
+                {
+                    document.Close(WdDoNotSaveChanges);
                 }
             }
-            catch (Exception ex)
+            catch (COMException ex)
             {
-                throw new InvalidOperationException(
-                    "Printing failed. Make sure Microsoft Word (or another program that can print .docx files) is installed.", ex);
+                throw new InvalidOperationException("Word could not print the document: " + ex.Message, ex);
+            }
+            finally
+            {
+                if (word != null)
+                {
+                    word.Quit(WdDoNotSaveChanges);
+                    Marshal.ReleaseComObject(word);
+                }
             }
         }
     }
