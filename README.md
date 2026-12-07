@@ -9,6 +9,7 @@ I built it to solve a real problem in my daily work in logistics: parcel labels 
 - Load parcel data from an Excel file (`.xlsx`)
 - Generate a Word document (`.docx`) laid out for **TANEX A4 label sheets 3 × 7** (21 labels of 63.5 × 38.1 mm per sheet: 15.1 mm top margin, 7.2 mm side margins, 2.5 mm gap between columns — same layout as Avery L7160)
 - Each label shows the sender, receiver and weight, plus a **Code 128 barcode** of the tracking number with the number printed under it
+- Save the labels as a PDF, to print from any computer
 - Print the generated document straight from the app
 
 ## Excel file format
@@ -51,6 +52,7 @@ cd label-generator
 1. Click **Excel** and choose the file with parcel data.
 2. Click **Generate** and choose where to save the Word document.
 3. Put a TANEX 3 × 7 label sheet into the printer and click **Print**: the document goes to the default printer. In the printer settings, use A4 paper and 100% scale (no "fit to page").
+4. Or click **PDF** to save the labels as a PDF file. When printing the PDF, choose **Actual size** (100%), not "Fit to page" — otherwise the labels will not line up with the sheet.
 
 ## Project structure
 
@@ -62,6 +64,8 @@ label-generator/
 │   ├── Services/WordGenerator.cs     # Builds the .docx for TANEX 3 × 7 sheets
 │   ├── Services/BarcodeGenerator.cs  # Draws Code 128 barcodes
 │   ├── Services/PrinterService.cs    # Sends the document to the printer
+│   ├── Services/PdfExporter.cs       # Saves the document as PDF
+│   ├── Services/WordAutomation.cs    # Runs a hidden Word for printing and PDF
 │   └── MainWindow.xaml(.cs)          # User interface
 └── TrackingDocGenerator.sln          # Visual Studio solution
 ```

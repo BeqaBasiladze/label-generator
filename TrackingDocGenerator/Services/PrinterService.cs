@@ -1,57 +1,32 @@
 ﻿using System;
-using System.IO;
-using System.Runtime.InteropServices;
+using System.Drawing.Printing;
 
 namespace TrackingDocGenerator.Services
 {
     public class PrinterService
     {
-        private const int WdAlertsNone = 0;
-        private const int WdDoNotSaveChanges = 0;
+        // Virtual printers that open a "Save as" window: hidden Word would wait for it forever.
+        private static readonly string[] VirtualPrinterMarks = { "PDF", "XPS", "OneNote", "Fax" };
 
         /// <summary>
-        /// Prints a .docx file on the default printer with Microsoft Word.
-        /// Word runs hidden with its dialogs turned off: label sheets have no page margins,
-        /// and the "margins outside the printable area" question would otherwise block printing.
+        /// Prints a .docx file on the default printer with Microsoft Word, at 100% scale.
         /// </summary>
         public void Print(string docxPath)
         {
-            if (string.IsNullOrEmpty(docxPath) || !File.Exists(docxPath))
-                throw new FileNotFoundException("The document to print was not found.", docxPath);
+            string printer = new PrinterSettings().PrinterName; // the Windows default printer
+            if (string.IsNullOrEmpty(printer))
+                throw new InvalidOperationException("No printer is installed on this computer. Use the PDF button instead.");
 
-            Type wordType = Type.GetTypeFromProgID("Word.Application");
-            if (wordType == null)
-                throw new InvalidOperationException("Microsoft Word is required for printing, but it is not installed.");
+            foreach (string mark in VirtualPrinterMarks)
+            {
+                if (printer.IndexOf(mark, StringComparison.OrdinalIgnoreCase) >= 0)
+                    throw new InvalidOperationException(
+                        $"The default printer is \"{printer}\", which does not print on paper. " +
+                        "Make a real printer the default in Windows settings, or use the PDF button.");
+            }
 
-            dynamic word = null;
-            try
-            {
-                word = Activator.CreateInstance(wordType);
-                word.Visible = false;
-                word.DisplayAlerts = WdAlertsNone;
-
-                dynamic document = word.Documents.Open(Path.GetFullPath(docxPath), false, true); // ConfirmConversions, ReadOnly
-                try
-                {
-                    document.PrintOut(false); // Background = false: wait until the job is sent to the printer
-                }
-                finally
-                {
-                    document.Close(WdDoNotSaveChanges);
-                }
-            }
-            catch (COMException ex)
-            {
-                throw new InvalidOperationException("Word could not print the document: " + ex.Message, ex);
-            }
-            finally
-            {
-                if (word != null)
-                {
-                    word.Quit(WdDoNotSaveChanges);
-                    Marshal.ReleaseComObject(word);
-                }
-            }
+            // Background = false: wait until the job is sent to the printer.
+            WordAutomation.WithDocument(docxPath, document => document.PrintOut(false));
         }
     }
 }

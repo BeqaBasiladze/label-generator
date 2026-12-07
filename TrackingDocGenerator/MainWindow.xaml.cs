@@ -1,8 +1,10 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using TrackingDocGenerator.Models;
 using TrackingDocGenerator.Services;
 
@@ -18,6 +20,7 @@ namespace TrackingDocGenerator
         private readonly ExcelReader _excelReader = new ExcelReader();
         private readonly WordGenerator _wordGenerator = new WordGenerator();
         private readonly PrinterService _printerService = new PrinterService();
+        private readonly PdfExporter _pdfExporter = new PdfExporter();
 
         public MainWindow()
         {
@@ -79,6 +82,51 @@ namespace TrackingDocGenerator
                 MessageBox.Show($"An error occurred: {ex.Message}", "Error",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void btnSavePdf_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(_lastGeneratedPath) || !File.Exists(_lastGeneratedPath))
+            {
+                MessageBox.Show("Generate the labels first.", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var saveDialog = new SaveFileDialog
+            {
+                Filter = "PDF files (*.pdf)|*.pdf",
+                Title = "Save Labels as PDF",
+                InitialDirectory = Path.GetDirectoryName(_lastGeneratedPath),
+                FileName = Path.GetFileNameWithoutExtension(_lastGeneratedPath) + ".pdf"
+            };
+            if (saveDialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                Mouse.OverrideCursor = Cursors.Wait;
+                _pdfExporter.Export(_lastGeneratedPath, saveDialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                Mouse.OverrideCursor = null;
+                MessageBox.Show($"Could not save the PDF: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+            finally
+            {
+                Mouse.OverrideCursor = null;
+            }
+
+            txtStatus.Text += $"\nPDF saved: {saveDialog.FileName}";
+            var answer = MessageBox.Show(
+                "PDF saved.\n\nWhen you print it, choose \"Actual size\" (100%) in the print settings, " +
+                "not \"Fit to page\" - otherwise the labels will not line up with the sheet.\n\nOpen the PDF now?",
+                "PDF", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (answer == MessageBoxResult.Yes)
+                Process.Start(new ProcessStartInfo(saveDialog.FileName) { UseShellExecute = true });
         }
 
         private void btnPrint_Click(object sender, RoutedEventArgs e)

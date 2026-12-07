@@ -140,7 +140,9 @@
     </ApplicationDefinition>
     <Compile Include="Services\BarcodeGenerator.cs" />
     <Compile Include="Services\ExcelReader.cs" />
+    <Compile Include="Services\PdfExporter.cs" />
     <Compile Include="Services\PrinterService.cs" />
+    <Compile Include="Services\WordAutomation.cs" />
     <Compile Include="Services\WordGenerator.cs" />
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
