@@ -7,7 +7,7 @@ I built it to solve a real problem in my daily work in logistics: parcel labels 
 ## Features
 
 - Load parcel data from an Excel file (`.xlsx`)
-- Generate a Word document (`.docx`) laid out for **TANEX A4 label sheets 3 × 7** (21 labels of 70 × 42.4 mm per sheet)
+- Generate a Word document (`.docx`) laid out for **TANEX A4 label sheets 3 × 7** (21 labels of 63.5 × 38.1 mm per sheet: 15.1 mm top margin, 7.2 mm side margins, 2.5 mm gap between columns — same layout as Avery L7160)
 - Each label shows the sender, receiver and weight, plus a **Code 128 barcode** of the tracking number with the number printed under it
 - Print the generated document straight from the app
 

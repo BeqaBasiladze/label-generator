@@ -12,9 +12,10 @@ using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
 namespace TrackingDocGenerator.Services
 {
     /// <summary>
-    /// Builds a .docx file for TANEX A4 label sheets: 3 x 7 labels of 70 x 42.4 mm,
-    /// no gaps and no page margins. Each label has the parcel data and a Code 128
-    /// barcode of the tracking number. Uses the Open XML SDK (MIT license).
+    /// Builds a .docx file for TANEX A4 label sheets 3 x 7 (same layout as Avery L7160):
+    /// labels of 63.5 x 38.1 mm, 15.1 mm top margin, 7.2 mm left margin, 2.5 mm gap between
+    /// columns, no gap between rows. Each label has the parcel data and a Code 128 barcode
+    /// of the tracking number. Uses the Open XML SDK (MIT license).
     /// </summary>
     public class WordGenerator
     {
@@ -22,23 +23,28 @@ namespace TrackingDocGenerator.Services
         private const int RowsPerPage = 7;
         public const int LabelsPerPage = Columns * RowsPerPage;
 
-        // Word measures in twips (1/20 pt): 1 mm = 56.69 twips. A4 = 210 x 297 mm.
+        // Word measures in twips (1/20 pt): 1 mm = 56.69 twips, 1 inch = 1440 twips. A4 = 210 x 297 mm.
         private const int PageWidth = 11906;
         private const int PageHeight = 16838;
-        private static readonly int[] ColumnWidths = { 3969, 3969, 3968 }; // 70 mm each, 210 mm in total
-        // 42.4 mm would be 2404; 2402 leaves room for the hidden end-of-document paragraph,
-        // so a full last sheet never creates an empty extra page (0.2 mm per sheet in total).
-        private const uint RowHeight = 2402;
-        private const short CellPaddingX = 170; // 3 mm: also the barcode quiet zone
+        private const int LabelWidth = 3600;      // 63.5 mm (2.5 in)
+        private const uint LabelHeight = 2160;    // 38.1 mm (1.5 in)
+        private const int ColumnGap = 142;        // 2.5 mm
+        private const int TopMargin = 859;        // 15.15 mm
+        private const int TableWidth = Columns * LabelWidth + (Columns - 1) * ColumnGap;
+        private const int LeftMargin = (PageWidth - TableWidth) / 2; // 7.25 mm
+        // Smaller than the real 15 mm bottom margin, so the tiny end-of-document paragraph
+        // still fits on the last sheet, while an 8th row of labels never does.
+        private const int BottomMargin = 400;
+        private const short CellPaddingX = 170;   // 3 mm: also the barcode quiet zone
 
         // Drawing sizes are in EMU: 1 mm = 36000 EMU.
         private const long EmuPerMm = 36000;
         private const double PreferredModuleMm = 0.254; // 10 mil: 6 dots on a 600 dpi printer
-        private const double MaxBarcodeWidthMm = 62;
-        private const double BarcodeHeightMm = 11;
+        private const double MaxBarcodeWidthMm = 56;
+        private const double BarcodeHeightMm = 10;
 
         private const string FontName = "Segoe UI";
-        private const string FontSize = "20"; // half-points, i.e. 10 pt
+        private const string FontSize = "18"; // half-points, i.e. 9 pt
 
         public void GenerateLabel(string outputPath, List<TrackingInfo> items)
         {
@@ -56,13 +62,16 @@ namespace TrackingDocGenerator.Services
                 {
                     var row = new TableRow(new TableRowProperties(
                         new CantSplit(),
-                        new TableRowHeight { Val = RowHeight, HeightType = HeightRuleValues.Exact }));
+                        new TableRowHeight { Val = LabelHeight, HeightType = HeightRuleValues.Exact }));
 
                     for (int c = 0; c < Columns; c++)
                     {
+                        if (c > 0)
+                            row.Append(CreateGapCell());
+
                         TrackingInfo item = index < items.Count ? items[index] : null;
                         index++;
-                        row.Append(CreateLabelCell(mainPart, item, ColumnWidths[c], ref drawingId));
+                        row.Append(CreateLabelCell(mainPart, item, ref drawingId));
                     }
 
                     table.Append(row);
@@ -76,7 +85,16 @@ namespace TrackingDocGenerator.Services
                         new ParagraphMarkRunProperties(new Vanish(), new FontSize { Val = "2" }))),
                     new SectionProperties(
                         new PageSize { Width = (UInt32Value)(uint)PageWidth, Height = (UInt32Value)(uint)PageHeight },
-                        new PageMargin { Top = 0, Bottom = 0, Left = 0U, Right = 0U, Header = 0U, Footer = 0U, Gutter = 0U }));
+                        new PageMargin
+                        {
+                            Top = TopMargin,
+                            Bottom = BottomMargin,
+                            Left = (UInt32Value)(uint)LeftMargin,
+                            Right = (UInt32Value)(uint)(PageWidth - TableWidth - LeftMargin),
+                            Header = 0U,
+                            Footer = 0U,
+                            Gutter = 0U
+                        }));
 
                 mainPart.Document = new Document(body);
                 mainPart.Document.Save();
@@ -87,7 +105,7 @@ namespace TrackingDocGenerator.Services
         {
             var settingsPart = mainPart.AddNewPart<DocumentSettingsPart>();
             settingsPart.Settings = new Settings(
-                // Word 2013+ layout mode, so the table starts exactly at the paper edge.
+                // Word 2013+ layout mode, so the table starts exactly at the page margin.
                 new Compatibility(new CompatibilitySetting
                 {
                     Name = CompatSettingNameValues.CompatibilityMode,
@@ -103,7 +121,7 @@ namespace TrackingDocGenerator.Services
         {
             // Child order follows the Open XML schema; Word rejects other orders.
             var table = new Table(new TableProperties(
-                new TableWidth { Width = PageWidth.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableWidth { Width = TableWidth.ToString(), Type = TableWidthUnitValues.Dxa },
                 new TableIndentation { Width = 0, Type = TableWidthUnitValues.Dxa },
                 new TableLayout { Type = TableLayoutValues.Fixed },
                 new TableCellMarginDefault(
@@ -112,18 +130,34 @@ namespace TrackingDocGenerator.Services
                     new BottomMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
                     new TableCellRightMargin { Width = CellPaddingX, Type = TableWidthValues.Dxa })));
 
+            // Label, gap, label, gap, label.
             var grid = new TableGrid();
-            foreach (int width in ColumnWidths)
-                grid.Append(new GridColumn { Width = width.ToString() });
+            for (int c = 0; c < Columns; c++)
+            {
+                if (c > 0)
+                    grid.Append(new GridColumn { Width = ColumnGap.ToString() });
+                grid.Append(new GridColumn { Width = LabelWidth.ToString() });
+            }
             table.Append(grid);
 
             return table;
         }
 
-        private static TableCell CreateLabelCell(MainDocumentPart mainPart, TrackingInfo item, int width, ref uint drawingId)
+        private static TableCell CreateGapCell()
+        {
+            return new TableCell(
+                new TableCellProperties(
+                    new TableCellWidth { Width = ColumnGap.ToString(), Type = TableWidthUnitValues.Dxa },
+                    new TableCellMargin(
+                        new LeftMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                        new RightMargin { Width = "0", Type = TableWidthUnitValues.Dxa })),
+                new Paragraph());
+        }
+
+        private static TableCell CreateLabelCell(MainDocumentPart mainPart, TrackingInfo item, ref uint drawingId)
         {
             var cell = new TableCell(new TableCellProperties(
-                new TableCellWidth { Width = width.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableCellWidth { Width = LabelWidth.ToString(), Type = TableWidthUnitValues.Dxa },
                 new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center }));
 
             if (item == null)
