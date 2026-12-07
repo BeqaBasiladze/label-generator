@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using DocumentFormat.OpenXml;
@@ -44,7 +44,9 @@ namespace TrackingDocGenerator.Services
         private const double BarcodeHeightMm = 10;
 
         private const string FontName = "Segoe UI";
-        private const string FontSize = "18"; // half-points, i.e. 9 pt
+        // Font sizes in half-points.
+        private const string DataFontSize = "16";     // 8 pt: sender, receiver, weight
+        private const string TrackingFontSize = "18"; // 9 pt bold: tracking number under the barcode
 
         public void GenerateLabel(string outputPath, List<TrackingInfo> items)
         {
@@ -167,26 +169,26 @@ namespace TrackingDocGenerator.Services
             }
 
             cell.Append(
-                TextParagraph($"Sender: {item.Sender}", JustificationValues.Left, false),
-                TextParagraph($"Receiver: {item.Receiver}", JustificationValues.Left, false),
-                TextParagraph($"Weight: {item.Weight}", JustificationValues.Left, false));
+                TextParagraph($"Sender: {item.Sender}", JustificationValues.Left, false, DataFontSize),
+                TextParagraph($"Receiver: {item.Receiver}", JustificationValues.Left, false, DataFontSize),
+                TextParagraph($"Weight: {item.Weight}", JustificationValues.Left, false, DataFontSize));
 
             if (!string.IsNullOrEmpty(item.TrackingNumber))
             {
                 cell.Append(BarcodeParagraph(mainPart, item.TrackingNumber, drawingId++));
-                cell.Append(TextParagraph(item.TrackingNumber, JustificationValues.Center, true));
+                cell.Append(TextParagraph(item.TrackingNumber, JustificationValues.Center, true, TrackingFontSize));
             }
 
             return cell;
         }
 
-        private static Paragraph TextParagraph(string text, JustificationValues alignment, bool bold)
+        private static Paragraph TextParagraph(string text, JustificationValues alignment, bool bold, string fontSize)
         {
             var runProperties = new RunProperties(
                 new RunFonts { Ascii = FontName, HighAnsi = FontName, ComplexScript = FontName, EastAsia = FontName });
             if (bold)
                 runProperties.Append(new Bold());
-            runProperties.Append(new FontSize { Val = FontSize }, new FontSizeComplexScript { Val = FontSize });
+            runProperties.Append(new FontSize { Val = fontSize }, new FontSizeComplexScript { Val = fontSize });
 
             return new Paragraph(
                 new ParagraphProperties(
