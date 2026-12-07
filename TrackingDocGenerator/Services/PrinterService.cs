@@ -1,40 +1,42 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.IO;
 
 namespace TrackingDocGenerator.Services
 {
     public class PrinterService
     {
+        /// <summary>
+        /// Sends a .docx file to the default printer through the program
+        /// associated with .docx files (usually Microsoft Word).
+        /// </summary>
         public void Print(string docxPath)
         {
-            if (string.IsNullOrEmpty(docxPath) || !System.IO.File.Exists(docxPath))
-                return;
+            if (string.IsNullOrEmpty(docxPath) || !File.Exists(docxPath))
+                throw new FileNotFoundException("The document to print was not found.", docxPath);
 
-            ProcessStartInfo info = new ProcessStartInfo
+            var info = new ProcessStartInfo
             {
                 Verb = "Print",
                 FileName = docxPath,
+                UseShellExecute = true,
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden
             };
 
             try
             {
-                using (Process process = new Process())
+                using (var process = new Process { StartInfo = info })
                 {
-                    process.StartInfo = info;
-                    process.Start();
-
-                    process.WaitForExit(10000);
+                    // Start() returns false when an already running Word instance handles the request.
+                    if (process.Start())
+                        process.WaitForExit(10000);
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                throw new ArgumentException("Print error!", nameof(docxPath), ex);
+                throw new InvalidOperationException(
+                    "Printing failed. Make sure Microsoft Word (or another program that can print .docx files) is installed.", ex);
             }
         }
     }

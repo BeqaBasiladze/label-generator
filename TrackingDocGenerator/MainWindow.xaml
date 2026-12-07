@@ -1,7 +1,7 @@
 ﻿<Window x:Class="TrackingDocGenerator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="" Height="350" Width="550"
+        Title="Label Generator" Height="350" Width="550"
         Background="White"
         FontFamily="Segoe UI" FontSize="14"
         WindowStartupLocation="CenterScreen">
@@ -14,17 +14,15 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        
         <TextBlock Text="📦 Label Generator"
                    FontSize="26"
                    FontWeight="Bold"
                    Foreground="Black"
                    Margin="0 0 0 20"/>
 
-        
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0 0 0 20">
             <Button Click="btnSelectExcel_Click" Margin="10" Padding="12,6"
-                    ToolTip="აირჩიე Excel ფაილი">
+                    ToolTip="Select an Excel file with parcel data">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="📂" FontSize="16" Margin="0 0 5 0"/>
                     <TextBlock Text="Excel" />
@@ -32,15 +30,15 @@
             </Button>
 
             <Button Click="btnGenerate_Click" Margin="10" Padding="12,6"
-                    ToolTip="დააგენერირე Word-ის ფაილი">
+                    ToolTip="Generate a Word document with labels">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="📄" FontSize="16" Margin="0 0 5 0"/>
-                    <TextBlock Text="დაგენერირება" />
+                    <TextBlock Text="Generate" />
                 </StackPanel>
             </Button>
 
             <Button Click="btnPrint_Click" Margin="10" Padding="12,6"
-                    ToolTip="ამობეჭდე სია">
+                    ToolTip="Print the generated document">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="🖨️" FontSize="16" Margin="0 0 5 0"/>
                     <TextBlock Text="Print" />
@@ -48,12 +46,10 @@
             </Button>
         </StackPanel>
 
-        
         <TextBlock Grid.Row="2" Name="txtStatus"
                    TextWrapping="Wrap"
                    Foreground="Black"
                    Margin="10"
                    FontSize="13"/>
-
     </Grid>
 </Window>

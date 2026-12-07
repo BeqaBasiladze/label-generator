@@ -16,3 +16,11 @@ packages/
 # Logs
 *.log
 *.tmp
+
+# Signing keys
+*.pfx
+*.snk
+
+# Signing keys
+*.pfx
+*.snk

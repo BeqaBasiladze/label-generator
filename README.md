@@ -1,30 +1,38 @@
 # Label Generator (TrackingDocGenerator)
 
-A Windows desktop application built with **C# and WPF** that generates and prints parcel labels with a tracking number and the recipient's information.
+A Windows desktop application built with **C# and WPF** that turns an Excel list of parcels into a ready-to-print Word document with labels, and sends it to the printer.
 
-I built it to solve a real problem in my daily work in logistics: [WRITE 1-2 SENTENCES — e.g. "labels were prepared by hand, which was slow and caused mistakes"].
+I built it to solve a real problem in my daily work in logistics: parcel labels used to be prepared by hand, which was slow and led to mistakes. Now a whole list of parcels becomes a sheet of labels in a few clicks.
 
 ## Features
 
-- Enter or load parcel data: tracking number, recipient name, [address / phone / other fields]
-- Generate a ready-to-print label from the entered data
-- Print the label directly from the app [or: export to PDF — keep only what is true]
-- [Add or remove items so the list matches what the app really does]
+- Load parcel data from an Excel file (`.xlsx`)
+- Generate a Word document (`.docx`) with labels: 16 labels per A4 page (2 columns × 8 rows)
+- Each label shows the sender, receiver, weight and order/tracking number
+- Print the generated document straight from the app
+
+## Excel file format
+
+The first sheet of the workbook is used. The first row is a header and is skipped; every next row is one parcel:
+
+| A | B | C | D |
+|---|---|---|---|
+| Tracking number | Weight | Sender | Receiver |
 
 ## Tech stack
 
-- C#
-- .NET [version, e.g. .NET 8]
-- WPF (Windows Presentation Foundation)
-- [Libraries / NuGet packages, if any — e.g. barcode or PDF library]
+- C# / .NET Framework 4.7.2
+- WPF (Windows Presentation Foundation) with [Material Design in XAML](https://github.com/MaterialDesignInXAML/MaterialDesignInXamlToolkit) theme
+- [ClosedXML](https://github.com/ClosedXML/ClosedXML) — reading Excel files
+- [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) — creating Word documents
 
 ## Getting started
 
 ### Requirements
 
 - Windows 10 or 11
-- [.NET SDK, matching version](https://dotnet.microsoft.com/download)
 - Visual Studio 2022 (or newer) with the ".NET desktop development" workload
+- Microsoft Word (or another program that can print `.docx` files) — only for printing
 
 ### Run
 
@@ -33,21 +41,32 @@ git clone https://github.com/BeqaBasiladze/label-generator.git
 cd label-generator
 ```
 
-1. Open `TrackingDocGenerator.sln` in Visual Studio.
+1. Open `TrackingDocGenerator.sln` in Visual Studio (NuGet packages are restored automatically).
 2. Set `TrackingDocGenerator` as the startup project.
 3. Press `F5` to build and run.
+
+### Use
+
+1. Click **Excel** and choose the file with parcel data.
+2. Click **Generate** and choose where to save the Word document.
+3. Click **Print** to send the document to the default printer.
 
 ## Project structure
 
 ```
 label-generator/
-├── TrackingDocGenerator/        # WPF application source code
-└── TrackingDocGenerator.sln     # Visual Studio solution
+├── TrackingDocGenerator/
+│   ├── Models/TrackingInfo.cs        # Parcel data model
+│   ├── Services/ExcelReader.cs       # Reads parcels from Excel
+│   ├── Services/WordGenerator.cs     # Builds the .docx with labels
+│   ├── Services/PrinterService.cs    # Sends the document to the printer
+│   └── MainWindow.xaml(.cs)          # User interface
+└── TrackingDocGenerator.sln          # Visual Studio solution
 ```
 
 ## About this project
 
-This is a learning and practical project. I wrote the application myself and used AI tools as an assistant for [e.g. UI layout, debugging, printing code]. I am currently studying C#, .NET, ASP.NET, ADO.NET and SQL, and I plan to keep improving this project as I learn.
+This is a learning and practical project. I wrote the application myself and used AI tools as an assistant. I am currently studying C#, .NET, ASP.NET, ADO.NET and SQL, and I plan to keep improving this project as I learn.
 
 ## Author
 
